@@ -258,12 +258,12 @@ export default function Player({
         {/* progress */}
         {currentSong && (
         <div className="flex items-center gap-2 mb-2">
-          <span className="mono" style={{ fontSize: 12, fontWeight: 700, width: 38, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{fmt(currentTime)}</span>
+          <span className="mono" style={{ fontSize: 12, fontWeight: 700, minWidth: 38, flexShrink: 0, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{fmt(currentTime)}</span>
           <div style={{ flex: 1, display: 'flex', pointerEvents: canSeek ? 'auto' : 'none', opacity: canSeek ? 1 : 0.5 }}>
             <Scrubber value={currentTime} max={effectiveDuration || 1} onChange={handleProgressSeek} height={10}
               label="Seek" valueText={`${fmt(currentTime)} of ${fmt(effectiveDuration)}`} disabled={!canSeek} step={5} />
           </div>
-          <span className="mono" style={{ fontSize: 12, fontWeight: 700, width: 38, color: 'var(--ink-soft)', fontVariantNumeric: 'tabular-nums' }}>{fmt(effectiveDuration)}</span>
+          <span className="mono" style={{ fontSize: 12, fontWeight: 700, minWidth: 38, flexShrink: 0, color: 'var(--ink-soft)', fontVariantNumeric: 'tabular-nums' }}>{fmt(effectiveDuration)}</span>
         </div>
         )}
 
