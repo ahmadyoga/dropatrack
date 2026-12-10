@@ -1,5 +1,6 @@
 'use client';
 
+import { formatDuration } from '@/lib/youtube';
 import Scrubber from './ui/Scrubber';
 import Icon from './ui/Icon';
 import VinylRecord from './ui/VinylRecord';
@@ -10,10 +11,7 @@ import { activeSpeakerNames } from '@/lib/playbackSync';
 import type { YTPlayer } from './hooks/useYouTubePlayer';
 import type { UnplayableNotice } from './hooks/useUnplayableSkip';
 
-function fmt(s: number): string {
-  s = Math.max(0, Math.floor(s || 0));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-}
+const fmt = formatDuration;
 
 interface PlayerProps {
   playerRef: React.RefObject<YTPlayer | null>;
