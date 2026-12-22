@@ -1,7 +1,7 @@
 'use client';
 
 import { formatDuration } from '@/lib/youtube';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import Icon from './ui/Icon';
 import Modal from './ui/Modal';
 import { AddButton } from './Discover';
@@ -20,6 +20,9 @@ interface SearchResult {
 
 const YT_URL_RE = /(?:v=|youtu\.be\/|embed\/|shorts\/|music\.youtube\.com\/watch\?v=)([A-Za-z0-9_-]{11})/;
 
+// Each page costs 100 YouTube quota units, so a single search can only go so deep.
+const MAX_LOAD_MORE = 5;
+
 function AddSongModal({ onClose, onAdd, discover }: {
   onClose: () => void;
   onAdd: (id: string, title: string, thumb: string, dur: number) => Promise<void>;
@@ -33,12 +36,20 @@ function AddSongModal({ onClose, onAdd, discover }: {
   const [addingId, setAddingId] = useState<string | null>(null);
   const [announce, setAnnounce] = useState('');
   const [failure, setFailure] = useState('');
+  // The query travels with its token: the input may be edited before the next page loads.
+  const [nextPage, setNextPage] = useState<{ query: string; token: string; left: number } | null>(null);
+  const [moreState, setMoreState] = useState<'idle' | 'loading' | 'failed'>('idle');
+  const searchId = useRef(0);
+  const endRef = useRef<HTMLDivElement>(null);
 
   const queuedIds = new Set(queue.map((q) => q.youtube_id));
   const isUrl = YT_URL_RE.test(input);
 
   const doSearch = useCallback(async (q: string) => {
     if (!q.trim()) return;
+    searchId.current++;
+    setNextPage(null);
+    setMoreState('idle');
     setSearching(true);
     setFailure('');
     try {
@@ -46,6 +57,7 @@ function AddSongModal({ onClose, onAdd, discover }: {
       if (!res.ok) throw new Error(String(res.status));
       const data = await res.json();
       setResults(data.results || []);
+      if (data.nextPageToken) setNextPage({ query: q, token: data.nextPageToken, left: MAX_LOAD_MORE });
     } catch {
       setResults([]);
       setFailure('YouTube search isn’t responding right now. Paste a YouTube link instead, or try again in a minute.');
@@ -57,6 +69,9 @@ function AddSongModal({ onClose, onAdd, discover }: {
     const match = url.match(YT_URL_RE);
     if (!match) return;
     const id = match[1];
+    searchId.current++;
+    setNextPage(null);
+    setMoreState('idle');
     setSearching(true);
     setFailure('');
     try {
@@ -70,6 +85,36 @@ function AddSongModal({ onClose, onAdd, discover }: {
     }
     finally { setSearching(false); setSearched(true); }
   }, []);
+
+  const loadMore = useCallback(async () => {
+    if (!nextPage) return;
+    const id = searchId.current;
+    setMoreState('loading');
+    try {
+      const res = await fetch(`/api/youtube/search?q=${encodeURIComponent(nextPage.query)}&pageToken=${encodeURIComponent(nextPage.token)}`);
+      if (!res.ok) throw new Error(String(res.status));
+      const data = await res.json();
+      if (id !== searchId.current) return; // a newer search replaced this list
+      const more: SearchResult[] = data.results || [];
+      setResults((prev) => [...prev, ...more.filter((r) => !prev.some((p) => p.id === r.id))]);
+      const left = nextPage.left - 1;
+      setNextPage(data.nextPageToken && left > 0 ? { query: nextPage.query, token: data.nextPageToken, left } : null);
+      setMoreState('idle');
+    } catch {
+      if (id === searchId.current) setMoreState('failed');
+    }
+  }, [nextPage]);
+
+  // Load the next page when the end of the list scrolls into view, not before (quota).
+  useEffect(() => {
+    const end = endRef.current;
+    if (!end || !nextPage || moreState !== 'idle') return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) void loadMore();
+    }, { root: end.closest('.scroll') });
+    observer.observe(end);
+    return () => observer.disconnect();
+  }, [nextPage, moreState, loadMore, searching]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -108,7 +153,7 @@ function AddSongModal({ onClose, onAdd, discover }: {
             className="field"
             autoFocus
             value={input}
-            onChange={(e) => { setInput(e.target.value); setSearched(false); if (!e.target.value.trim()) setResults([]); }}
+            onChange={(e) => { setInput(e.target.value); setSearched(false); if (!e.target.value.trim()) { searchId.current++; setResults([]); setNextPage(null); setMoreState('idle'); } }}
             placeholder="Search YouTube or paste a link…"
             aria-label="Search YouTube or paste a link"
             style={{ paddingLeft: 44, paddingRight: 110 }}
@@ -157,6 +202,14 @@ function AddSongModal({ onClose, onAdd, discover }: {
                   <AddButton queued={queuedIds.has(r.id)} adding={addingId === r.id} onAdd={() => handleAdd(r)} title={r.title} />
                 </div>
               ))}
+            </div>
+          )}
+          {!searching && nextPage && (
+            <div ref={endRef} role="status" className="mono" style={{ textAlign: 'center', color: 'var(--ink-dim)', padding: 18, minHeight: 54, fontSize: 12 }}>
+              {moreState === 'loading' && 'Loading more…'}
+              {moreState === 'failed' && (
+                <>Couldn’t load more. <button type="button" className="btn btn-ghost" onClick={() => void loadMore()} style={{ height: 44, padding: '0 14px', marginLeft: 8, fontSize: 12 }}>Try again</button></>
+              )}
             </div>
           )}
         </div>
