@@ -1,5 +1,8 @@
 'use client';
 
+import { memo } from 'react';
+import Snowfall from './Snowfall';
+
 interface Star {
   x: number;
   y: number;
@@ -22,14 +25,16 @@ function makeStars(n: number, seed: number): Star[] {
   }));
 }
 
-export default function StarField({ n = 32, seed = 7 }: { n?: number; seed?: number }) {
+function StarField({ n = 32, seed = 7 }: { n?: number; seed?: number }) {
   const stars = makeStars(n, seed);
 
   return (
     <div
+      className="star-field"
       style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none', overflow: 'hidden' }}
       aria-hidden
     >
+      <Snowfall />
       {stars.map((s, i) => (
         <div
           key={i}
@@ -53,3 +58,5 @@ export default function StarField({ n = 32, seed = 7 }: { n?: number; seed?: num
     </div>
   );
 }
+
+export default memo(StarField);

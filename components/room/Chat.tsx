@@ -169,7 +169,7 @@ export default function Chat({
 
   return (
     <div
-      className="pop col overflow-hidden"
+      className="pop col overflow-hidden room-list-panel"
       style={{ flex: 1, minHeight: 0, height: '100%', borderRadius: 16 }}
       onClick={onSeen}
       aria-label="Room chat"

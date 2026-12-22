@@ -1,5 +1,6 @@
 'use client';
 
+import ThemePicker from '@/components/theme/ThemePicker';
 import { useRoom } from '../RoomContext';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 import type { UserRole } from '@/lib/types';
@@ -44,7 +45,7 @@ function Toggle({ on, onToggle, label, sub }: { on: boolean; onToggle: () => voi
 }
 
 export default function SettingsModal({ onClose, onUpdateDefaultRole, onUpdatePrivacy }: SettingsModalProps) {
-  const { room, theme, toggleTheme } = useRoom();
+  const { room } = useRoom();
   const currentRole = room.default_role || 'dj';
   const isPrivate = !room.is_public;
   const { canInstall, installed, promptInstall } = usePwaInstall();
@@ -115,13 +116,13 @@ export default function SettingsModal({ onClose, onUpdateDefaultRole, onUpdatePr
             </div>
           </div>
 
-          {/* Lights */}
-          <Toggle
-            on={theme === 'dark'}
-            onToggle={toggleTheme}
-            label="Dark mode"
-            sub={theme === 'dark' ? 'deep space' : 'off: daylight paper'}
-          />
+          <div className="flex flex-wrap justify-between items-center gap-3" style={{ padding: '12px 0', borderBottom: '2px solid var(--line)' }}>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: 14 }}>Theme</div>
+              <div className="mono" style={{ fontSize: 11, color: 'var(--ink-dim)' }}>on this device</div>
+            </div>
+            <ThemePicker />
+          </div>
 
           {/* PWA install */}
           <div style={{ padding: '14px 0', borderBottom: '2px solid var(--line)' }}>

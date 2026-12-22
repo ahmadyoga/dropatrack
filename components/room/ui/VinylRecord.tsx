@@ -31,18 +31,10 @@ export default function VinylRecord({ thumbnail, isPlaying, size = 220, label }:
     >
       {/* vinyl disc */}
       <div
+        className="vinyl-grooves"
         style={{
           position: 'absolute', inset: 0, borderRadius: '50%',
           border: '3px solid var(--outline)',
-          background: `
-            repeating-radial-gradient(
-              circle at center,
-              #110b20 0px, #110b20 3px,
-              #1c1337 3px, #1c1337 7px,
-              #150e2a 7px, #150e2a 9px,
-              #1c1337 9px, #1c1337 14px
-            )
-          `,
         }}
       />
 
@@ -69,9 +61,8 @@ export default function VinylRecord({ thumbnail, isPlaying, size = 220, label }:
         {thumbnail
           ? <img src={thumbnail} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           : (
-            <div style={{
+            <div className="vinyl-label" style={{
               width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center',
-              background: 'radial-gradient(circle, var(--accent-3), color-mix(in srgb, var(--accent-3) 70%, var(--panel-3)))',
               color: 'var(--on-pop)',
             }}>
               {label}

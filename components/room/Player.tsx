@@ -4,6 +4,7 @@ import { formatDuration } from '@/lib/youtube';
 import Scrubber from './ui/Scrubber';
 import Icon from './ui/Icon';
 import VinylRecord from './ui/VinylRecord';
+import Snowfall from './ui/Snowfall';
 import { useState } from 'react';
 import { useRoom } from './RoomContext';
 import { usePlaybackTime } from './hooks/playbackTimeStore';
@@ -105,15 +106,15 @@ export default function Player({
           {/* iframe always mounted for sync — hidden in remote mode */}
           <div id="yt-player" style={{ width: '100%', height: '100%', visibility: isSpeaker ? 'visible' : 'hidden' }} />
 
-          {/* remote mode: half-visible vinyl — center sits at bottom edge */}
-          {!isSpeaker && (
-            <div style={{
+          {!isSpeaker && currentSong && (
+            <div className="remote-stage" style={{
               position: 'absolute', inset: 0, overflow: 'hidden',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               background: 'var(--bg-2)',
               containerType: 'size', // definite box (inset 0), so cqw/cqh always resolve
             }}>
-              <div style={{ width: 'min(80cqw, 80cqh)', aspectRatio: '1 / 1', flexShrink: 0 }}>
+              <Snowfall compact />
+              <div className="player-disc" style={{ width: 'min(80cqw, 80cqh)', aspectRatio: '1 / 1', flexShrink: 0 }}>
                 <VinylRecord
                   thumbnail={currentSong?.thumbnail_url}
                   isPlaying={room.is_playing}
@@ -124,7 +125,8 @@ export default function Player({
           )}
 
           {!currentSong && (
-            <div className="ph col" style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center', gap: 12, zIndex: 11, padding: 16, textAlign: 'center' }}>
+            <div className="ph col player-empty" style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center', gap: 12, zIndex: 11, padding: 16, textAlign: 'center' }}>
+              <Snowfall compact />
               <div style={{ fontWeight: 700, fontSize: 16 }}>Nothing playing yet</div>
 {canAddSongs && (<button className="btn btn-accent" onClick={onAddSong} style={{ gap: 6 }}>
                 <Icon name="plus" size={18} /> Add a song

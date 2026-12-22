@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { ThemeProvider } from '@/components/theme/ThemeProvider';
+import { themeScript } from '@/components/theme/theme';
 import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
+import "./christmas.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(
@@ -68,7 +70,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" data-theme="dark" data-type="scifi" data-accent="solar">
+    <html lang="en" data-theme="dark" data-type="scifi" data-accent="solar" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className="antialiased">
         <ThemeProvider>
           <div

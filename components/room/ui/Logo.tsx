@@ -2,7 +2,7 @@ export default function Logo({ size = 34 }: { size?: number }) {
   const outer = size * 1.25;
   return (
     <div className="row" style={{ gap: 12, alignItems: 'center' }}>
-      <div style={{ position: 'relative', width: outer, height: outer, flexShrink: 0 }}>
+      <div className="logo-disc" style={{ position: 'relative', width: outer, height: outer, flexShrink: 0 }}>
         <div
           className="spin"
           style={{

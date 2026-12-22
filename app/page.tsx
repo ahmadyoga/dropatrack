@@ -2,13 +2,13 @@ import Logo from '@/components/room/ui/Logo';
 import StarField from '@/components/room/ui/StarField';
 import CreateRoom from '@/components/home/CreateRoom';
 import PublicRooms from '@/components/home/PublicRooms';
-import ThemeToggleButton from '@/components/theme/ThemeToggleButton';
+import ThemePicker from '@/components/theme/ThemePicker';
 import InstallButton from '@/components/home/InstallButton';
 import VinylRecord from '@/components/room/ui/VinylRecord';
 
 export default function HomePage() {
   return (
-    <main style={{ position: 'relative', minHeight: '100vh', zIndex: 1 }}>
+    <main className="home" style={{ position: 'relative', minHeight: '100vh', zIndex: 1 }}>
       <div className="cosmos-bg" />
       <StarField n={30} seed={7} />
 
@@ -17,9 +17,9 @@ export default function HomePage() {
         {/* top bar */}
         <header className="flex justify-between items-center flex-wrap gap-3 mb-8">
           <Logo size={36} />
-          <div className="flex items-center gap-2">
+          <div className="flex items-center flex-wrap gap-2">
             <InstallButton />
-            <ThemeToggleButton />
+            <ThemePicker />
           </div>
         </header>
 
@@ -36,7 +36,7 @@ export default function HomePage() {
             >
               One queue.<br />
               Everybody{' '}
-              <span style={{ color: 'var(--accent)', WebkitTextStroke: '2px var(--outline)' }}>
+              <span style={{ color: 'var(--hero-accent, var(--accent))', WebkitTextStroke: '2px var(--outline)' }}>
                 floating
               </span>{' '}
               to the same beat.
@@ -63,10 +63,10 @@ export default function HomePage() {
                 }
               />
             </div>
-            <span className="chip home-hero-sticker" style={{ top: '8%', left: '-2%', transform: 'rotate(-4deg)' }}>
+            <span className="chip home-hero-sticker" style={{ top: 'var(--sticker-top, 8%)', left: '-2%', transform: 'rotate(-4deg)' }}>
               <span className="live-dot" /> Everyone hears the same moment
             </span>
-            <span className="chip home-hero-sticker" style={{ bottom: '10%', right: '0%', transform: 'rotate(3deg)', background: 'var(--accent-2)', color: 'var(--on-pop)' }}>
+            <span className="chip home-hero-sticker" style={{ bottom: 'var(--sticker-bottom, 10%)', right: '0%', transform: 'rotate(3deg)', background: 'var(--accent-2)', color: 'var(--on-pop)' }}>
               No account. Just a link.
             </span>
           </div>

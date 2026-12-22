@@ -11,7 +11,6 @@ import { electTimeSource, type PlaybackAnchor } from '@/lib/playbackSync';
 import { getRoomShortcutAction, isEditableShortcutTarget } from '@/lib/keyboardShortcuts';
 import { usePlaybackSync } from './hooks/usePlaybackSync';
 import { setTime as setStoreTime } from './hooks/playbackTimeStore';
-import { useTheme } from '@/components/theme/ThemeProvider';
 
 // Hooks
 import { useIdentity } from './hooks/useIdentity';
@@ -72,7 +71,6 @@ function sudokuColorForUser(userId: string): string {
 }
 
 export default function RoomClient({ initialRoom, initialQueue }: RoomClientProps) {
-  const { theme, toggleTheme } = useTheme();
 
   // No name gate: everyone walks straight in with their generated name and can
   // rename from the crew strip (PRODUCT.md: one link is the whole onboarding).
@@ -466,7 +464,7 @@ export default function RoomClient({ initialRoom, initialQueue }: RoomClientProp
   const contextValue = {
     room, queue, users, currentUser, myRole, currentSong,
     canPlayPause, canSeek, canVolume, canRearrange, canAutoSuggest, canAddSongs, isSpeaker, duration,
-    broadcast, theme, toggleTheme,
+    broadcast,
   };
 
   // Shared Queue props (used in both desktop and mobile)
@@ -580,24 +578,24 @@ export default function RoomClient({ initialRoom, initialQueue }: RoomClientProp
               }}
             >
               {/* Left col: what's playing, then who's here */}
-              <div className="col noscb" style={{ gap: 14, minHeight: 0, overflowY: 'auto', padding: '2px 10px 10px 2px' }}>
+              <div className="room-column col noscb" style={{ gap: 14, minHeight: 0, overflowY: 'auto', padding: 'var(--room-column-top, 2px) 10px 10px 2px' }}>
                 <Player {...playerProps} />
                 <ReactionBar />
                 <CrewStrip onUpdateUserRole={updateUserRole} onRenameMe={renameSelf} />
               </div>
 
               {/* Mid col: Queue (Discover lives inside its Add a song dialog) */}
-              <div className="col" style={{ minHeight: 0, paddingBottom: 10 }}>
+              <div className="room-column col" style={{ minHeight: 0, paddingBottom: 10 }}>
                 <Queue {...queueProps} discover={discoverEl} />
               </div>
 
               {/* Right col: Chat, full height */}
-              <div className="col" style={{ minHeight: 0, paddingBottom: 10 }}>
+              <div className="room-column col" style={{ minHeight: 0, paddingBottom: 10 }}>
                 <Chat {...chatProps} />
               </div>
             </div>
           ) : (
-            <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+            <div className="room-column col" style={{ flex: 1, minHeight: 0 }}>
               {/* Always mounted so the YouTube iframe survives switching mobile tabs — only hidden via CSS */}
               <div className="col" style={{ gap: 14, display: mobileTab === 'player' ? 'flex' : 'none' }}>
                 <Player {...playerProps} />

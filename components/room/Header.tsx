@@ -1,5 +1,6 @@
 'use client';
 
+import ThemePicker from '@/components/theme/ThemePicker';
 import LiveDot from './ui/LiveDot';
 import Icon from './ui/Icon';
 import { useRoom } from './RoomContext';
@@ -15,7 +16,7 @@ interface HeaderProps {
 const slugOf = (s: string) => s.toLowerCase().trim().replace(/[^\w\s-]/g, '').replace(/[\s_]+/g, '-').replace(/-+/g, '-');
 
 export default function Header({ onLeave, onOpenSettings, canOpenSettings }: HeaderProps) {
-  const { room, users, theme, toggleTheme, currentUser, isSpeaker } = useRoom();
+  const { room, users, currentUser, isSpeaker } = useRoom();
   // The live dot means "music is audible in the room", not just "the clock is running".
   const audible = room.is_playing && activeSpeakerNames(users, currentUser?.user_id, isSpeaker).length > 0;
   const showSlug = slugOf(room.name) !== room.slug;
@@ -51,9 +52,7 @@ export default function Header({ onLeave, onOpenSettings, canOpenSettings }: Hea
 
       <div className="flex items-center gap-2" style={{ flexShrink: 0 }}>
         <ShareButton />
-        <button className="btn pop-sm btn-icon" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'} style={{ width: 44, height: 44, padding: 0 }}>
-          <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={19} />
-        </button>
+        <ThemePicker label="Theme" />
         {canOpenSettings && (
           <button className="btn pop-sm btn-icon" onClick={onOpenSettings} aria-label="Room settings" title="Room settings" style={{ width: 44, height: 44, padding: 0 }}>
             <Icon name="gear" size={20} />

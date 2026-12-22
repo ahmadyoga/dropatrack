@@ -255,7 +255,7 @@ export default function Queue({
   }, [openAddSignal]);
 
   return (
-    <section aria-label="Queue" className="pop col overflow-hidden" style={{ height: '100%', borderRadius: 16 }}>
+    <section aria-label="Queue" className="pop col overflow-hidden room-list-panel" style={{ height: '100%', borderRadius: 16 }}>
 
       {/* header */}
       <div className="flex items-center justify-between" style={{ padding: '13px 15px', borderBottom: '3px solid var(--outline)' }}>

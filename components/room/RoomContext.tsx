@@ -22,8 +22,6 @@ export interface RoomContextValue {
   isSpeaker: boolean;
   duration: number;
   broadcast: (event: string, payload: Record<string, unknown>) => void;
-  theme: 'light' | 'dark';
-  toggleTheme: () => void;
 }
 
 const RoomContext = createContext<RoomContextValue | undefined>(undefined);

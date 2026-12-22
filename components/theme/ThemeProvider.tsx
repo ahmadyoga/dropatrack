@@ -1,47 +1,67 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState } from 'react';
-
-type Theme = 'light' | 'dark';
+import { readPreference, seasonalTheme, THEME_COLORS, type Theme, type ThemePreference } from './theme';
 
 interface ThemeContextType {
   theme: Theme;
-  toggleTheme: () => void;
+  preference: ThemePreference;
+  setPreference: (value: ThemePreference) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-const STATUS_BAR_COLOR: Record<Theme, string> = { dark: '#14101f', light: '#f7ead0' };
-
-function setStatusBarColor(t: Theme) {
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', STATUS_BAR_COLOR[t]);
-}
-
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>('dark');
+  const [preference, setChoice] = useState<ThemePreference | null>(null);
+  const [automatic, setAutomatic] = useState<Theme>('dark');
+  const theme = !preference || preference === 'auto' ? automatic : preference;
 
   useEffect(() => {
-    let cancelled = false;
-    const savedTheme = localStorage.getItem('theme') as Theme | null;
-    const resolved = (savedTheme === 'light' || savedTheme === 'dark') ? savedTheme : 'dark';
-    document.documentElement.setAttribute('data-theme', resolved);
-    setStatusBarColor(resolved);
-    void Promise.resolve().then(() => {
-      if (!cancelled) setTheme(resolved);
-    });
-    return () => { cancelled = true; };
+    const restore = () => setChoice(readPreference());
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === 'theme' || event.key === null) restore();
+    };
+    restore();
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, []);
 
-  const toggleTheme = () => {
-    const newTheme = theme === 'light' ? 'dark' : 'light';
-    setTheme(newTheme);
-    localStorage.setItem('theme', newTheme);
-    document.documentElement.setAttribute('data-theme', newTheme);
-    setStatusBarColor(newTheme);
+  useEffect(() => {
+    // A room may stay open across the start or end of December.
+    let timer: number;
+    const refresh = () => {
+      const now = new Date();
+      setAutomatic(seasonalTheme(now));
+      const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(refresh, midnight.getTime() - now.getTime());
+    };
+    refresh();
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!preference) return;
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[theme]);
+  }, [theme, preference]);
+
+  const setPreference = (value: ThemePreference) => {
+    setChoice(value);
+    try {
+      if (value === 'auto') localStorage.removeItem('theme');
+      else localStorage.setItem('theme', value);
+    } catch {
+      // The selection still applies for this visit.
+    }
   };
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme, preference: preference ?? 'auto', setPreference }}>
       {children}
     </ThemeContext.Provider>
   );

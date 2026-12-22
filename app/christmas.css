@@ -1,0 +1,193 @@
+/* Christmas shares the room's role colours, selected states and hard ink outlines. */
+[data-theme="christmas"] {
+  --bg: #a3132b;
+  --bg-2: #6c0e22;
+  --bg-grad-1: #db2034;
+  --bg-grad-2: #720d23;
+  --panel: #721027;
+  --panel-2: #85182d;
+  --panel-3: #982139;
+  --field: #510c1c;
+  --ink: #fff5e1;
+  --ink-soft: #ffe0ce;
+  --ink-dim: #ffcabb;
+  --outline: #310912;
+  --shadow: #3d0815;
+  --line: rgb(255 235 225 / 18%);
+}
+
+[data-theme="christmas-green"] {
+  --bg: #081f20;
+  --bg-2: #0b2e2c;
+  --bg-grad-1: #154c40;
+  --bg-grad-2: #0c3732;
+  --panel: #113732;
+  --panel-2: #19443c;
+  --panel-3: #225348;
+  --field: #092723;
+  --ink: #fff2d7;
+  --ink-soft: #c6e3d2;
+  --ink-dim: #a6cdbf;
+  --outline: #031213;
+  --shadow: #020f11;
+  --line: rgb(225 250 231 / 18%);
+}
+
+/* Match "christmas" and its hyphenated variants for all shared decorations. */
+[data-theme|="christmas"] {
+  --field-ink: var(--ink);
+  --accent: #6ee9c4;
+  --accent-ink: var(--accent);
+  --hero-accent: #ffcf58;
+}
+
+[data-theme|="christmas"] .theme-picker > svg:first-child { color: var(--hero-accent); }
+[data-theme|="christmas"] .btn-accent:disabled {
+  background: var(--panel-3);
+  color: var(--ink-dim);
+  opacity: .82;
+}
+
+/* Keep the string in the page margin and out of the player and its controls. */
+[data-theme|="christmas"] .cosmos-bg::after {
+  content: "";
+  display: block;
+  height: 34px;
+  background: url('/christmas/lights.svg') repeat-x center top / auto 100%;
+}
+[data-theme|="christmas"] .home header { padding-top: 24px; }
+[data-theme|="christmas"] .room-shell .cosmos-bg::after { height: 26px; }
+[data-theme|="christmas"] .room-header { padding-top: 8px; }
+@media (max-width: 1024px) {
+  [data-theme|="christmas"] .room-header { padding-top: 17px; }
+}
+
+[data-theme|="christmas"] .twinkle { display: none; }
+.snowfall {
+  position: absolute;
+  inset: 0;
+  contain: strict;
+  overflow: hidden;
+  pointer-events: none;
+}
+.snowfall > span {
+  position: absolute;
+  top: 0;
+  aspect-ratio: 1;
+}
+.snow-dot { border-radius: 50%; background: #fffaf1; }
+.snow-crystal { background: url('/christmas/snowflake.svg') center / contain no-repeat; }
+.remote-stage { isolation: isolate; }
+:is(.remote-stage, .player-empty) .snowfall {
+  z-index: -1;
+  mask-image: linear-gradient(to right, black, transparent 40% 60%, black);
+}
+.home .snowfall {
+  mask-image: linear-gradient(to right, black, rgb(0 0 0 / 38%) 20% 42%, black 58%);
+}
+@media (max-width: 767px) {
+  .home .snowfall {
+    mask-image: linear-gradient(to right, black, rgb(0 0 0 / 36%) 20% 70%, black);
+  }
+}
+
+[data-theme|="christmas"] .home-hero form { position: relative; }
+[data-theme|="christmas"] .home-hero form::after,
+[data-theme|="christmas"] .room-column::after {
+  content: "";
+  position: absolute;
+  top: -17px;
+  left: 0;
+  width: min(60%, 200px);
+  height: 30px;
+  background: url('/christmas/snowcap.svg') left center / contain no-repeat;
+  pointer-events: none;
+}
+
+/* The cap sits outside the clipped panel. It scrolls with the player column. */
+[data-theme|="christmas"] .room-column {
+  --room-column-top: 14px;
+  padding-top: var(--room-column-top);
+  position: relative;
+}
+[data-theme|="christmas"] .room-column::after {
+  top: 0;
+  left: 6px;
+  width: min(48%, 164px);
+  height: 24px;
+  z-index: 14;
+}
+/* Let the same snowfall show through open space between tracks and messages. */
+[data-theme|="christmas"] .room-list-panel {
+  background-color: color-mix(in srgb, var(--panel) 50%, transparent);
+}
+
+[data-theme|="christmas"] .logo-disc {
+  --accent-3: #f43e4f;
+  --accent: var(--hero-accent);
+}
+[data-theme|="christmas"] .logo-disc::after {
+  content: "";
+  position: absolute;
+  width: 94%;
+  aspect-ratio: 60 / 44;
+  top: -40%;
+  left: -28%;
+  transform: rotate(-24deg);
+  background: url('/christmas/hat.svg') center / contain no-repeat;
+}
+
+/* The wreath stays still while the record turns. Album art is never replaced. */
+[data-theme|="christmas"] .vinyl-grooves {
+  background: repeating-radial-gradient(circle, #07191c 0 3px, #123334 3px 7px, #0b2226 7px 9px, #103030 9px 14px);
+}
+[data-theme|="christmas"] .vinyl-label {
+  background: url('/christmas/snowflake.svg') center / 72% no-repeat,
+    radial-gradient(circle, #d83243 62%, #ffda80 62% 64%, #b3223d 64%);
+}
+[data-theme|="christmas"] .vinyl-label > span { display: none; }
+[data-theme|="christmas"] :is(.player-disc, .home-hero-disc) { position: relative; }
+[data-theme|="christmas"] :is(.player-disc, .home-hero-disc)::after {
+  content: "";
+  position: absolute;
+  inset: -13%;
+  background: url('/christmas/wreath.svg') center / contain no-repeat;
+  pointer-events: none;
+}
+[data-theme|="christmas"] .player-disc::after { inset: -11.5%; }
+[data-theme|="christmas"] .home-hero-art {
+  --sticker-top: -13%;
+  --sticker-bottom: -13%;
+}
+[data-theme|="christmas"] .home-hero-disc { width: min(90%, 400px); }
+
+/* On tablets the form spans both columns, leaving space for the record above. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  [data-theme|="christmas"] .home-hero { grid-template-columns: 1.25fr 1fr; gap: 0 32px; }
+  [data-theme|="christmas"] .home-hero > .col { display: contents; }
+  [data-theme|="christmas"] .home-hero form { grid-column: 1 / -1; }
+  [data-theme|="christmas"] .home-hero-art { display: block; grid-area: 1 / 2 / 3 / 3; }
+  [data-theme|="christmas"] .home-hero-disc { width: 78%; aspect-ratio: 1; margin: 0 auto 28px; }
+  [data-theme|="christmas"] .home-hero-sticker { display: none; }
+}
+
+[data-theme|="christmas"] .player-empty::before,
+[data-theme|="christmas"] .home-hero form::before {
+  content: "";
+  width: clamp(58px, 6vw, 82px);
+  aspect-ratio: 1;
+  background: url('/christmas/wreath.svg') center / contain no-repeat,
+    url('/christmas/snowflake.svg') center / 33% no-repeat,
+    radial-gradient(circle, #d83243 33%, #ffcf58 33% 35%, #081f20 35% 56%, transparent 56%);
+  pointer-events: none;
+}
+[data-theme|="christmas"] .home-hero form::before { display: none; }
+@media (max-width: 767px) {
+  [data-theme|="christmas"] .home-hero form::before {
+    display: block;
+    position: absolute;
+    top: -20px;
+    right: 6px;
+    width: clamp(48px, 100% - 216px, 66px);
+  }
+}
