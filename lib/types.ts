@@ -102,6 +102,18 @@ export interface ChatReplySnippet {
   image_url: string | null;
 }
 
+export interface ChatMention {
+  user_id: string;
+  username: string;
+}
+
+/** A song the bot recommends; matched to a YouTube video only when someone adds it. */
+export interface SongRec {
+  artist: string;
+  title: string;
+  thumbnail?: string;
+}
+
 export interface ChatMessage {
   id: string;
   room_id: string;

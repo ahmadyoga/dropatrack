@@ -1,10 +1,8 @@
 import { NextRequest } from 'next/server';
-import { getGeminiApiKey, recordGeminiSuccess, recordGeminiError, geminiConfiguredKeyCount } from '@/lib/keys/geminiKeyRotation';
+import { generateGeminiJson } from '@/lib/gemini';
+import { parseSongs } from '@/lib/songBot';
 
-// Server-side only — GEMINI keys are never exposed to the browser.
 // Given recent queue titles, ask Gemini for similar songs as {artist, title}.
-
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 
 export async function POST(request: NextRequest) {
   let titles: string[] = [];
@@ -31,7 +29,7 @@ export async function POST(request: NextRequest) {
     `Do not suggest DJ remixes, mixes, or compilations.\n\nAlready in the room:\n` +
     titles.map((t) => `- ${t}`).join('\n');
 
-  const body = JSON.stringify({
+  const result = await generateGeminiJson({
     contents: [{ parts: [{ text: prompt }] }],
     generationConfig: {
       temperature: 0.9,
@@ -47,49 +45,5 @@ export async function POST(request: NextRequest) {
     },
   });
 
-  // Try every configured Gemini key before returning an empty recommendation set.
-  const maxAttempts = Math.max(geminiConfiguredKeyCount(), 1);
-  for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    const apiKey = getGeminiApiKey();
-    if (!apiKey) break;
-
-    try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
-        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }
-      );
-
-      if (!res.ok) {
-        const errText = await res.text();
-        console.error('Gemini error:', res.status, errText.slice(0, 200));
-        recordGeminiError(apiKey, res.status);
-        continue;
-      }
-
-      recordGeminiSuccess(apiKey);
-      const data = await res.json();
-      const text: string | undefined = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!text) continue;
-
-      let parsed: unknown;
-      try { parsed = JSON.parse(text); } catch { continue; }
-
-      const songs = Array.isArray(parsed)
-        ? parsed
-            .filter((s): s is { artist: string; title: string } =>
-              !!s && typeof s.artist === 'string' && typeof s.title === 'string')
-            .map((s) => ({ artist: s.artist.trim(), title: s.title.trim() }))
-            .filter((s) => s.artist && s.title)
-            .slice(0, count)
-        : [];
-
-      if (songs.length === 0) continue;
-      return Response.json({ songs });
-    } catch (err) {
-      console.error('Suggestions route error:', err);
-      continue;
-    }
-  }
-
-  return Response.json({ songs: [] });
+  return Response.json({ songs: result.status === 'ok' ? parseSongs(result.data, count) : [] });
 }

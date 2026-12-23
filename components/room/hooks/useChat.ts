@@ -3,9 +3,18 @@ import { supabase } from '@/lib/supabase';
 
 import { getOrCreateUser } from '@/lib/names';
 import { mergeOlderChatMessages } from '@/lib/chatPaging';
+import { BOT_USER_ID, readMentions } from '@/lib/mentions';
 import type { ChatMessage } from '@/lib/types';
 
 type CurrentUser = ReturnType<typeof getOrCreateUser>;
+
+const BOT_NOTICES: Record<string, string> = {
+  ok: 'Gemini is picking songs…',
+  slow_down: 'Too many requests. Wait a minute, then tag Gemini again.',
+  daily_limit: 'Gemini has reached its limit for today. Try again tomorrow.',
+  muted: "You're muted, so you can't ask Gemini in this room.",
+  unavailable: "Gemini isn't available right now.",
+};
 
 interface UseChatProps {
   roomId: string;
@@ -33,6 +42,8 @@ export function useChat({
   const [loadingOlderChat, setLoadingOlderChat] = useState(false);
   const [hasOlderChat, setHasOlderChat] = useState(false);
 
+  const [botNotice, setBotNotice] = useState<string | null>(null);
+
   const chatEndRef = useRef<HTMLDivElement>(null);
   const chatToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const initialChatLoadedRef = useRef(false);
@@ -43,6 +54,13 @@ export function useChat({
       Notification.requestPermission();
     }
   }, []);
+
+  // Clears itself: refusals after a few seconds, "picking songs" if no reply ever arrives
+  useEffect(() => {
+    if (!botNotice) return;
+    const t = setTimeout(() => setBotNotice(null), botNotice === BOT_NOTICES.ok ? 30_000 : 6000);
+    return () => clearTimeout(t);
+  }, [botNotice]);
 
   // Load initial messages + subscribe
   useEffect(() => {
@@ -70,24 +88,32 @@ export function useChat({
           const msg = payload.new as ChatMessage;
           setChatMessages((prev) => prev.some((old) => old.id === msg.id) ? prev : [...prev, msg]);
 
-          if (msg.user_id === currentUserRef.current?.user_id) return;
+          const myId = currentUserRef.current?.user_id;
+          if (msg.user_id === BOT_USER_ID) setBotNotice(null);
+          if (msg.user_id === myId) return;
+
+          const mentioned = readMentions(msg.payload).some((m) => m.user_id === myId);
+          const title = mentioned ? `${msg.username} mentioned you` : msg.username;
 
           if (!isChatVisibleRef.current) {
             setUnreadChatCount((prev) => prev + 1);
 
             if (chatToastTimerRef.current) clearTimeout(chatToastTimerRef.current);
             setChatToast({
-              username: msg.username,
+              username: title,
               message: msg.image_url
                 ? '📷 Sent an image'
                 : (msg.message.length > 60 ? msg.message.slice(0, 60) + '…' : msg.message),
               color: msg.avatar_color || '#6366f1',
             });
             chatToastTimerRef.current = setTimeout(() => setChatToast(null), 4000);
+          }
 
+          // A mention also notifies when the chat is open but the browser tab isn't in front.
+          if (!isChatVisibleRef.current || (mentioned && document.hidden)) {
             if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
               try {
-                new Notification(msg.username, {
+                new Notification(title, {
                   body: msg.message.length > 80 ? msg.message.slice(0, 80) + '…' : msg.message,
                   icon: '/favicon.ico',
                   tag: 'dropatrack-chat',
@@ -124,7 +150,9 @@ export function useChat({
       const parent = chatEndRef.current.parentElement;
       if (parent) {
         const isInitialLoad = !initialChatLoadedRef.current;
-        const nearBottom = parent.scrollHeight - parent.scrollTop - parent.clientHeight < 80;
+        // Ignore the new message's own height, or a tall one (song cards) looks like "scrolled up".
+        const newest = (chatEndRef.current.previousElementSibling as HTMLElement | null)?.offsetHeight ?? 0;
+        const nearBottom = parent.scrollHeight - parent.scrollTop - parent.clientHeight - newest < 80;
         if (isInitialLoad || nearBottom) {
           parent.scrollTo({ top: parent.scrollHeight, behavior: isInitialLoad ? 'auto' : 'smooth' });
           initialChatLoadedRef.current = true;
@@ -163,7 +191,10 @@ export function useChat({
           } : {}),
         }),
       });
-      if (!res.ok) {
+      if (res.ok) {
+        const { bot } = await res.json().catch(() => ({}));
+        if (bot) setBotNotice(BOT_NOTICES[bot] ?? BOT_NOTICES.unavailable);
+      } else {
         const err = await res.json().catch(() => ({}));
         console.error('Chat send error:', res.status, err);
         // Room was deleted (stale page) — hard reload to re-create it
@@ -202,7 +233,7 @@ export function useChat({
     replyTo, setReplyTo,
     chatEndRef,
     loadingOlderChat, hasOlderChat, loadOlderChat,
-    handleSendChat, uploadImage,
+    handleSendChat, uploadImage, botNotice,
     addSongToQueue,
   };
 }

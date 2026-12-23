@@ -167,7 +167,7 @@ export default function RoomClient({ initialRoom, initialQueue }: RoomClientProp
     chatMessages, setChatMessages, chatInput, setChatInput,
     sendingChat, uploadingImage, unreadChatCount, setUnreadChatCount,
     chatToast, setChatToast,
-    chatEndRef, handleSendChat, uploadImage,
+    chatEndRef, handleSendChat, uploadImage, botNotice,
     loadingOlderChat, hasOlderChat, loadOlderChat,
     replyTo, setReplyTo,
   } = useChat({
@@ -518,7 +518,7 @@ export default function RoomClient({ initialRoom, initialQueue }: RoomClientProp
 
   const chatProps = {
     chatMessages, chatInput, setChatInput,
-    sendingChat, uploadingImage, unreadChatCount,
+    sendingChat, uploadingImage, unreadChatCount, botNotice,
     chatEndRef,
     loadingOlderChat,
     hasOlderChat,

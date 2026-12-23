@@ -16,12 +16,12 @@ const JUNK_TITLE = /\b(dj|remix|nonstop|kumpulan|full album|compilation|megamix|
 type YtResult = { id: string; title: string; thumbnail: string; durationSeconds: number };
 
 // Real tracks run ~1-10 min; compilations ("kumpulan lagu") run 20-120 min.
-const isReasonable = (r: YtResult) =>
+export const isReasonable = (r: YtResult) =>
   r.durationSeconds >= 60 && r.durationSeconds <= 600 && !JUNK_TITLE.test(r.title);
 
 // Returns the results, or null when YouTube is rate-limited / quota-exhausted
 // (429/403) so callers can stop firing more searches that will only fail.
-async function ytSearch(query: string): Promise<YtResult[] | null> {
+export async function ytSearch(query: string): Promise<YtResult[] | null> {
   try {
     const res = await fetch(`/api/youtube/search?q=${encodeURIComponent(query)}`);
     if (res.status === 429 || res.status === 403) return null;

@@ -7,7 +7,13 @@ import Modal from './ui/Modal';
 import GameInviteMessage from './game/GameInviteMessage';
 import { useRoom } from './RoomContext';
 import { AddButton } from './Discover';
-import type { ChatMessage, GameSession } from '@/lib/types';
+import { isReasonable, ytSearch } from './hooks/useAutoSuggest';
+import { BOT_NAME, BOT_USER_ID, activeMention, findMentions, readMentions, splitMentions } from '@/lib/mentions';
+import { parseSongs } from '@/lib/songBot';
+import { formatDuration } from '@/lib/youtube';
+import type { ChatMessage, GameSession, SongRec } from '@/lib/types';
+
+const BOT = { user_id: BOT_USER_ID, username: BOT_NAME };
 
 function relTime(iso: string): string {
   const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
@@ -23,6 +29,7 @@ interface ChatProps {
   sendingChat: boolean;
   uploadingImage: boolean;
   unreadChatCount: number;
+  botNotice: string | null;
   chatEndRef: React.RefObject<HTMLDivElement | null>;
   loadingOlderChat: boolean;
   hasOlderChat: boolean;
@@ -69,6 +76,7 @@ export default function Chat({
   sendingChat,
   uploadingImage,
   unreadChatCount,
+  botNotice,
   chatEndRef,
   loadingOlderChat,
   hasOlderChat,
@@ -85,7 +93,7 @@ export default function Chat({
   replyTo,
   setReplyTo,
 }: ChatProps) {
-  const { currentUser } = useRoom();
+  const { currentUser, users } = useRoom();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const chatInputRef = useRef<HTMLTextAreaElement>(null);
   const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -93,6 +101,28 @@ export default function Chat({
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [pendingPreviewUrl, setPendingPreviewUrl] = useState<string | null>(null);
   const [showGameMenu, setShowGameMenu] = useState(false);
+  const [caret, setCaret] = useState(0);
+  const [pick, setPick] = useState(0);
+  const [closedAt, setClosedAt] = useState<number | null>(null); // "@" position whose list was dismissed
+
+  const taggable = [BOT, ...users.filter((u) => u.user_id !== currentUser?.user_id)];
+  const typing = activeMention(chatInput, caret);
+  const matches = typing && typing.start !== closedAt
+    ? taggable.filter((p) => p.username.toLowerCase().includes(typing.query.toLowerCase()))
+    : [];
+  const picked = Math.min(pick, matches.length - 1);
+
+  const insertMention = (username: string) => {
+    if (!typing) return;
+    const before = `${chatInput.slice(0, typing.start)}@${username} `;
+    setChatInput(before + chatInput.slice(caret).trimStart());
+    setCaret(before.length);
+    setPick(0);
+    requestAnimationFrame(() => {
+      chatInputRef.current?.focus();
+      chatInputRef.current?.setSelectionRange(before.length, before.length);
+    });
+  };
 
   const stageFile = useCallback((file: File) => {
     const reader = new FileReader();
@@ -131,17 +161,29 @@ export default function Chat({
       setShowGameMenu(true);
       return;
     }
+    const mentions = findMentions(chatInput, taggable);
+    const payload = mentions.length ? { mentions } : undefined;
     if (pendingFile) {
       const url = await onUploadImage(pendingFile);
       clearPending();
-      if (url) await onSendChat(url);
-      else if (chatInput.trim()) await onSendChat();
+      if (url) await onSendChat(url, undefined, payload);
+      else if (chatInput.trim()) await onSendChat(undefined, undefined, payload);
     } else {
-      await onSendChat();
+      await onSendChat(undefined, undefined, payload);
     }
   };
 
   const handleKey = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (matches.length > 0) {
+      const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+      if (step) { e.preventDefault(); setPick((picked + step + matches.length) % matches.length); return; }
+      if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab') {
+        e.preventDefault();
+        insertMention(matches[picked].username);
+        return;
+      }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setClosedAt(typing!.start); return; }
+    }
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
   };
 
@@ -252,6 +294,36 @@ export default function Chat({
         </div>
       )}
 
+      {botNotice && (
+        <div role="status" className="mono" style={{ padding: '8px 15px', fontSize: 12, color: 'var(--ink-soft)', borderTop: '3px solid var(--outline)', background: 'var(--panel-2)', flexShrink: 0 }}>
+          {botNotice}
+        </div>
+      )}
+
+      {matches.length > 0 && (
+        <div id="mention-list" role="listbox" aria-label="Tag someone" className="scroll" style={{ maxHeight: 220, overflowY: 'auto', borderTop: '3px solid var(--outline)', background: 'var(--panel-2)', flexShrink: 0 }}>
+          {matches.map((p, i) => (
+            <div
+              key={p.user_id}
+              id={`mention-${i}`}
+              ref={i === picked ? (el) => el?.scrollIntoView({ block: 'nearest' }) : undefined}
+              role="option"
+              aria-selected={i === picked}
+              className="flex items-center gap-2"
+              // mousedown would blur the textarea before the click lands
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => insertMention(p.username)}
+              onMouseEnter={() => setPick(i)}
+              style={{ minHeight: 44, padding: '6px 15px', cursor: 'pointer', background: i === picked ? 'var(--panel-3)' : undefined }}
+            >
+              <Avatar seed={p.user_id} size={28} />
+              <span style={{ fontWeight: 700, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.username}</span>
+              {p.user_id === BOT_USER_ID && <span className="mono" style={{ fontSize: 11, color: 'var(--ink-soft)' }}>song recommendations</span>}
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* input row */}
       <div className="flex items-center gap-2" style={{ padding: '11px 13px', borderTop: '3px solid var(--outline)', background: 'var(--panel)', flexShrink: 0 }}>
         <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => { if (e.target.files?.[0]) stageFile(e.target.files[0]); }} />
@@ -283,8 +355,18 @@ export default function Chat({
           style={{ flex: 1, padding: '11px 14px', resize: 'none', overflowY: 'auto', maxHeight: 120, lineHeight: 1.35 }}
           placeholder="Message the room…"
           aria-label="Message the room"
+          aria-autocomplete="list"
+          aria-controls={matches.length > 0 ? 'mention-list' : undefined}
+          aria-activedescendant={matches.length > 0 ? `mention-${picked}` : undefined}
           value={chatInput}
-          onChange={(e) => setChatInput(e.target.value)}
+          onChange={(e) => {
+            const at = e.target.selectionStart;
+            setChatInput(e.target.value);
+            setCaret(at);
+            setPick(0);
+            if (!activeMention(e.target.value, at)) setClosedAt(null);
+          }}
+          onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
           onKeyDown={handleKey}
           onPaste={handlePaste}
           disabled={busy}
@@ -363,6 +445,9 @@ function Bubble({ msg, isMe, onAddSongFromChat, onPreviewImage, onJoinGame, acti
   onJumpToMessage: (id: string) => void;
 }) {
   const { currentUser } = useRoom();
+  const isBot = msg.user_id === BOT_USER_ID;
+  const mentions = readMentions(msg.payload);
+  const mentionsMe = !isMe && mentions.some((m) => m.user_id === currentUser?.user_id);
   const canReply = msg.type !== 'game_invite' && msg.type !== 'game_summary';
   return (
     <div id={`chat-msg-${msg.id}`} className="flex items-start gap-2 chat-bubble-row" style={{ flexDirection: isMe ? 'row-reverse' : 'row' }}>
@@ -374,6 +459,7 @@ function Bubble({ msg, isMe, onAddSongFromChat, onPreviewImage, onJoinGame, acti
           <span style={{ fontWeight: 700, fontSize: 12, maxWidth: 130, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {isMe ? 'You' : msg.username}
           </span>
+          {isBot && <span className="chip" style={{ fontSize: 10, padding: '1px 6px' }}>Bot</span>}
           <span className="mono" style={{ fontSize: 11, color: 'var(--ink-dim)', flexShrink: 0 }}>
             {relTime(msg.created_at)}
           </span>
@@ -469,6 +555,7 @@ function Bubble({ msg, isMe, onAddSongFromChat, onPreviewImage, onJoinGame, acti
               padding: msg.image_url && !msg.message ? 5 : '9px 12px',
               borderRadius: 13, fontSize: 14, fontWeight: 500, lineHeight: 1.4,
               background: isMe ? 'var(--panel-3)' : 'var(--panel-2)',
+              ...(mentionsMe ? { borderColor: 'var(--pop-coral)' } : {}),
               color: 'var(--ink)',
               wordBreak: 'break-word',
             }}
@@ -481,9 +568,16 @@ function Bubble({ msg, isMe, onAddSongFromChat, onPreviewImage, onJoinGame, acti
                 alt={`Image from ${isMe ? 'you' : msg.username}`}
               />
             )}
-            {msg.message && <div style={{ padding: msg.image_url ? '6px 4px 2px' : 0 }}>{msg.message}</div>}
+            {msg.message && <div style={{ padding: msg.image_url ? '6px 4px 2px' : 0 }}>
+              {splitMentions(msg.message, [BOT_NAME, ...mentions.map((m) => m.username)]).map((part, i) =>
+                part.name ? <strong key={i} style={{ color: 'var(--accent-ink)' }}>{part.text}</strong> : part.text)}
+            </div>}
           </div>
         )}
+
+        {msg.type === 'song_recs' && parseSongs((msg.payload as { songs?: unknown } | null)?.songs).map((song) => (
+          <SongRecCard key={`${song.artist}-${song.title}`} song={song} onAdd={onAddSongFromChat} />
+        ))}
 
         {msg.song_ref && (
           <div className="flex items-center gap-2 pop-sm" style={{ marginTop: 7, borderRadius: 11, padding: 8, maxWidth: 300 }}>
@@ -533,6 +627,57 @@ function ChatSongAdd({ songRef, onAdd }: {
         }}
       />
       {failed && <span role="alert" className="mono" style={{ fontSize: 11, color: 'var(--ink)' }}>⚠️ Failed, retry</span>}
+    </div>
+  );
+}
+
+/** A bot pick. YouTube is searched only on Add: search.list allows about 100 calls a day. */
+function SongRecCard({ song, onAdd }: {
+  song: SongRec;
+  onAdd: (youtubeId: string, title: string, artist: string, duration: string) => Promise<void>;
+}) {
+  const { queue, canAddSongs } = useRoom();
+  const [videoId, setVideoId] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const add = async () => {
+    setAdding(true); setError(null);
+    try {
+      const results = await ytSearch(`${song.artist} ${song.title}`);
+      const hit = results?.find(isReasonable);
+      if (!hit) {
+        setError(results ? 'Not found on YouTube' : "YouTube search isn't available, try later");
+        return;
+      }
+      if (!queue.some((q) => q.youtube_id === hit.id)) {
+        await onAdd(hit.id, hit.title, song.artist, formatDuration(hit.durationSeconds));
+      }
+      setVideoId(hit.id);
+    } catch { setError('Failed, retry'); }
+    finally { setAdding(false); }
+  };
+
+  return (
+    <div className="flex items-center gap-2 pop-sm" style={{ marginTop: 7, borderRadius: 11, padding: 8, width: 300, maxWidth: '100%' }}>
+      <div className="flex items-center justify-center" style={{ width: 46, height: 46, borderRadius: 9, overflow: 'hidden', border: '2.5px solid var(--outline)', background: 'var(--panel-3)', flexShrink: 0 }}>
+        {song.thumbnail
+          ? <img src={song.thumbnail} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+          : <span aria-hidden="true">🎵</span>}
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontWeight: 700, fontSize: 13, wordBreak: 'break-word' }}>{song.title}</div>
+        <div className="mono" style={{ fontSize: 11, color: 'var(--ink-dim)', wordBreak: 'break-word' }}>{song.artist}</div>
+        {error && <div role="alert" className="mono" style={{ fontSize: 11 }}>⚠️ {error}</div>}
+      </div>
+      {canAddSongs && (
+        <AddButton
+          queued={videoId !== null && queue.some((q) => q.youtube_id === videoId)}
+          adding={adding}
+          title={song.title}
+          onAdd={add}
+        />
+      )}
     </div>
   );
 }
