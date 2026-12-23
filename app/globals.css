@@ -194,6 +194,13 @@ body {
 /* ---- reaction keys: flat at rest, a sticker only when pressed ---- */
 .reaction-btn { background: transparent; border: 2.5px solid transparent; transition: transform .08s ease, background .12s ease, border-color .12s ease; }
 .reaction-btn:hover { background: var(--panel-2); border-color: var(--line); }
+/* one swipeable row; the end padding matches the fade so the last key is never dimmed */
+.reaction-track {
+  display: flex; gap: 4px; flex: 1; min-width: 0; padding: 4px 32px 4px 4px;
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-behavior: smooth;
+  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+}
+@media (prefers-reduced-motion: reduce) { .reaction-track { scroll-behavior: auto; } }
 
 /* ---- public room cards: one shared shadow, lift on hover ---- */
 .room-card { transition: transform .08s ease, box-shadow .08s ease; }

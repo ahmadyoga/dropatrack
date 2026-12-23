@@ -1,12 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef } from 'react';
 import { spawnReactions } from './ui/spawnReactions';
 import { useRoom } from './RoomContext';
 import Icon from './ui/Icon';
 
-const QUICK_EMOJI = ['❤️', '🔥', '😂', '👍', '🎉', '🙌', '🫶', '💀'];
-const FULL_EMOJI = [
+const EMOJI = [
   '❤️','🔥','😂','👍','🎉','🙌','🫶','💀',
   '😍','🤩','😭','😤','🤯','🥹','😎','🫡',
   '💯','✨','⚡','🌊','🎵','🎶','🪩','🚀',
@@ -15,22 +14,30 @@ const FULL_EMOJI = [
 
 export default function ReactionBar() {
   const { broadcast } = useRoom();
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const trackRef = useRef<HTMLDivElement>(null);
 
   const fire = (emoji: string) => {
     spawnReactions(emoji, 8);
     broadcast('reaction', { emoji });
   };
 
+  // For mouse users, who can't swipe: page forward, then loop back to the start.
+  const slide = () => {
+    const el = trackRef.current;
+    if (!el) return;
+    const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2;
+    el.scrollTo({ left: atEnd ? 0 : el.scrollLeft + el.clientWidth * 0.8 });
+  };
+
   return (
     <div
       role="group"
       aria-label="Send a reaction to the room"
-      style={{ padding: '4px 2px', position: 'relative' }}
+      style={{ padding: '4px 2px' }}
     >
       <div className="flex items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1" style={{ flex: 1 }}>
-          {QUICK_EMOJI.map((e) => (
+        <div ref={trackRef} className="reaction-track noscb">
+          {EMOJI.map((e) => (
             <button
               key={e}
               type="button"
@@ -38,7 +45,7 @@ export default function ReactionBar() {
               aria-label={`React ${e}`}
               className="reaction-btn"
               style={{
-                fontSize: 22, width: 44, height: 44, borderRadius: 12,
+                fontSize: 22, width: 44, height: 44, flexShrink: 0, borderRadius: 12,
                 cursor: 'pointer',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 transition: 'transform .08s',
@@ -53,61 +60,14 @@ export default function ReactionBar() {
         </div>
         <button
           className="btn pop-sm btn-icon"
-          onClick={() => setPickerOpen((p) => !p)}
+          onClick={slide}
           aria-label="More reactions"
-          aria-expanded={pickerOpen}
           title="More reactions"
           style={{ flexShrink: 0, width: 44, height: 44, padding: 0 }}
         >
-          <Icon name="plus" size={18} />
+          <Icon name="chevR" size={18} />
         </button>
       </div>
-
-      {pickerOpen && (
-        <div
-          className="pop wobble popin"
-          style={{
-            position: 'absolute', bottom: 'calc(100% + 10px)', right: 0,
-            padding: 11, width: 300, maxWidth: 'calc(100vw - 32px)', zIndex: 40,
-          }}
-          role="dialog"
-          aria-label="All reactions"
-          onKeyDown={(ev) => { if (ev.key === 'Escape') setPickerOpen(false); }}
-        >
-          <div className="flex justify-between items-center mb-2">
-            <div className="mono" style={{ fontSize: 11, letterSpacing: '.08em', color: 'var(--ink-soft)', fontWeight: 700 }}>
-              ALL REACTIONS
-            </div>
-            <button
-              type="button"
-              onClick={() => setPickerOpen(false)}
-              aria-label="Close reactions"
-              className="btn btn-ghost btn-icon"
-              style={{ width: 36, height: 36, padding: 0 }}
-            >
-              <Icon name="close" size={16} />
-            </button>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(8,1fr)', gap: 5 }}>
-            {FULL_EMOJI.map((e) => (
-              <button
-                key={e}
-                type="button"
-                onClick={() => { fire(e); setPickerOpen(false); }}
-                aria-label={`React ${e}`}
-                style={{
-                  fontSize: 20, height: 36, borderRadius: 8,
-                  background: 'transparent', border: 'none', cursor: 'pointer',
-                }}
-                onMouseEnter={(ev) => { (ev.currentTarget as HTMLElement).style.background = 'var(--panel-3)'; }}
-                onMouseLeave={(ev) => { (ev.currentTarget as HTMLElement).style.background = 'transparent'; }}
-              >
-                {e}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
